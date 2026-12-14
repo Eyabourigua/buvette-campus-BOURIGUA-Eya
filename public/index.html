@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BuvetteCampus</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #14202b; }
+    h1 { margin-bottom: 0.25rem; }
+    label { display: block; margin: 0.9rem 0 0.25rem; font-weight: 600; }
+    input { width: 100%; padding: 0.5rem; box-sizing: border-box; }
+    button { margin-top: 0.75rem; padding: 0.45rem 1rem; cursor: pointer; }
+    #message { min-height: 1.5rem; font-weight: 600; }
+    #message.error { color: #b42318; }
+    #message.ok { color: #15794f; }
+    .help { color: #4b5b69; margin: 0.25rem 0 0.5rem; }
+    h2 { margin-top: 2rem; }
+    #balance { font-size: 1.2rem; font-weight: 600; }
+    ul { padding: 0; }
+    li { border: 1px solid #c9d1d9; border-radius: 6px; padding: 0.6rem 0.9rem; margin: 0.6rem 0; list-style: none; }
+    li input { width: 5rem; margin-left: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>BuvetteCampus</h1>
+  <p>La cafétéria du campus. Deux étapes : votre carte, puis votre commande.</p>
+
+  <h2>Étape 1 : ma carte</h2>
+  <p class="help">Saisissez votre e-mail. Si vous n'avez pas encore de carte, rechargez-la (de 5 à 20 TND par recharge, solde maximum 50 TND) : elle est créée à la première recharge. Pour consulter le solde d'une carte existante, cliquez sur « Voir mon solde ».</p>
+  <label for="email">Votre e-mail</label>
+  <input id="email" type="text" autocomplete="email" placeholder="sara@test.tn">
+  <button type="button" id="show-balance">Voir mon solde</button>
+  <p id="balance" data-testid="balance">Solde : inconnu</p>
+
+  <label for="amount">Montant de la recharge</label>
+  <input id="amount" type="number" min="5" max="20" value="10">
+  <button type="button" id="topup">Recharger</button>
+
+  <h2>Étape 2 : ma commande</h2>
+  <p class="help">Choisissez la quantité de chaque plat (0 = aucun). Maximum 5 articles. Avec un plat, le premier café est offert. Le code promo ETU10 donne 10 % de réduction, une seule fois par carte. Puis cliquez sur « Commander ».</p>
+  <ul id="menu" aria-label="Menu"></ul>
+
+  <label for="promo">Code promo</label>
+  <input id="promo" type="text">
+  <button type="button" id="order">Commander</button>
+
+  <p id="message" role="status"></p>
+
+  <script src="cafet.js"></script>
+</body>
+</html>
