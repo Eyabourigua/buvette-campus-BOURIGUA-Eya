@@ -179,3 +179,75 @@ describe("RG-04 Stock", () => {
     ).rejects.toMatchObject({ status: 409 });
   });
 });
+
+describe('RG-05 / RG-06 inside an order', () => {
+  test('sandwich + 2 coffees: only the first coffee is free, total 5.50', async () => {
+    const { service } = setup();
+    const items = [{ dishId: 1, quantity: 1 }, { dishId: 4, quantity: 2 }];
+    const order = await service.placeOrder({ email: SARA, items });
+    expect(order.total).toBe(5.5);
+  });
+
+  test('ETU10: 10 % off and the code is marked as used', async () => {
+    const { service, repository } = setup();
+    const order = await service.placeOrder({ email: SARA, items: [{ dishId: 2, quantity: 1 }], promoCode: 'ETU10' });
+    expect(order.total).toBe(5.85);
+    expect(repository.state.cards.get(SARA).promoUsed).toBe(true);
+  });
+
+  test('an unknown promo code is refused (400)', async () => {
+    const { service } = setup();
+    const items = [{ dishId: 1, quantity: 1 }];
+    await expect(service.placeOrder({ email: SARA, items, promoCode: 'ETU20' })).rejects.toMatchObject({ status: 400 });
+  });
+
+  test('a used code is refused (400), even if the first order was cancelled', async () => {
+    const { service } = setup();
+    const items = [{ dishId: 1, quantity: 1 }];
+    const first = await service.placeOrder({ email: SARA, items, promoCode: 'ETU10' });
+    await service.cancelOrder({ id: first.id });
+    await expect(service.placeOrder({ email: SARA, items, promoCode: 'ETU10' })).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe('RG-07 Payment', () => {
+  test('the total is taken from the balance', async () => {
+    const { service, repository } = setup({ balanceCents: 1000 });
+    await service.placeOrder({ email: SARA, items: [{ dishId: 1, quantity: 1 }] });
+    expect(repository.state.cards.get(SARA).balanceCents).toBe(600);
+  });
+
+  test('a balance exactly equal to the total is accepted', async () => {
+    const { service, repository } = setup({ balanceCents: 400 });
+    await service.placeOrder({ email: SARA, items: [{ dishId: 1, quantity: 1 }] });
+    expect(repository.state.cards.get(SARA).balanceCents).toBe(0);
+  });
+
+  test('a balance too low is refused (409) and nothing is taken', async () => {
+    const { service, repository } = setup({ balanceCents: 399 });
+    const items = [{ dishId: 1, quantity: 1 }];
+    await expect(service.placeOrder({ email: SARA, items })).rejects.toMatchObject({ status: 409 });
+    expect(repository.state.cards.get(SARA).balanceCents).toBe(399);
+  });
+});
+
+describe('RG-08 Receipt', () => {
+  test('an e-mail is sent with subject "Commande <id> confirmée" and the total paid', async () => {
+    const { service, mailer } = setup({ balanceCents: 2000 });
+    const order = await service.placeOrder({ email: SARA, items: [{ dishId: 2, quantity: 1 }], promoCode: 'ETU10' });
+    expect(order.emailSent).toBe(true);
+    expect(mailer.send).toHaveBeenCalledTimes(1);
+    const mail = mailer.send.mock.calls[0][0];
+    expect(mail.to).toBe(SARA);
+    expect(mail.subject).toBe(`Commande ${order.id} confirmée`);
+    expect(mail.text).toContain('Total payé : 5.85 TND');
+    expect(mail.text).toContain('14.15');
+  });
+
+  test('if sending fails, the order stays valid and emailSent is false', async () => {
+    const { service, repository } = setup({ mailerFails: true });
+    const order = await service.placeOrder({ email: SARA, items: [{ dishId: 1, quantity: 1 }] });
+    expect(order.emailSent).toBe(false);
+    expect(repository.state.orders).toHaveLength(1);
+  });
+});
