@@ -251,3 +251,68 @@ describe('RG-08 Receipt', () => {
     expect(repository.state.orders).toHaveLength(1);
   });
 });
+
+describe('RG-09 Status', () => {
+  test('an order in preparation can be served', async () => {
+    const { service } = setup();
+    const order = await service.placeOrder({ email: SARA, items: [{ dishId: 1, quantity: 1 }] });
+    await expect(service.serveOrder({ id: order.id })).resolves.toEqual({ id: order.id, status: 'served' });
+  });
+
+  test('a served order cannot change status again (409)', async () => {
+    const { service } = setup();
+    const order = await service.placeOrder({ email: SARA, items: [{ dishId: 1, quantity: 1 }] });
+    await service.serveOrder({ id: order.id });
+    await expect(service.serveOrder({ id: order.id })).rejects.toMatchObject({ status: 409 });
+  });
+
+  test('serving an unknown order is refused (404)', async () => {
+    const { service } = setup();
+    await expect(service.serveOrder({ id: 42 })).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('RG-10 Cancel', () => {
+  test('cancelling gives the money back and puts the stock back', async () => {
+    const { service, repository } = setup({ balanceCents: 2000 });
+    const order = await service.placeOrder({ email: SARA, items: [{ dishId: 2, quantity: 2 }] });
+    const result = await service.cancelOrder({ id: order.id });
+    expect(result).toEqual({ id: order.id, status: 'cancelled', refund: 13 });
+    expect(repository.state.cards.get(SARA).balanceCents).toBe(2000);
+    expect(repository.state.dishes.find((dish) => dish.id === 2).stock).toBe(10);
+  });
+
+  test('a served order cannot be cancelled (409)', async () => {
+    const { service } = setup();
+    const order = await service.placeOrder({ email: SARA, items: [{ dishId: 1, quantity: 1 }] });
+    await service.serveOrder({ id: order.id });
+    await expect(service.cancelOrder({ id: order.id })).rejects.toMatchObject({ status: 409 });
+  });
+
+  test('an order already cancelled cannot be cancelled again (409)', async () => {
+    const { service } = setup();
+    const order = await service.placeOrder({ email: SARA, items: [{ dishId: 1, quantity: 1 }] });
+    await service.cancelOrder({ id: order.id });
+    await expect(service.cancelOrder({ id: order.id })).rejects.toMatchObject({ status: 409 });
+  });
+
+  test('cancelling an unknown order is refused (404)', async () => {
+    const { service } = setup();
+    await expect(service.cancelOrder({ id: 42 })).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('RG-11 History', () => {
+  test('lists the orders of the card, newest first', async () => {
+    const { service } = setup({ balanceCents: 3000 });
+    const first = await service.placeOrder({ email: SARA, items: [{ dishId: 1, quantity: 1 }] });
+    const second = await service.placeOrder({ email: SARA, items: [{ dishId: 4, quantity: 1 }] });
+    const orders = await service.listOrders({ email: SARA });
+    expect(orders.map((order) => order.id)).toEqual([second.id, first.id]);
+  });
+
+  test('the history of an unknown card is refused (404)', async () => {
+    const { service } = setup({ withCard: false });
+    await expect(service.listOrders({ email: SARA })).rejects.toMatchObject({ status: 404 });
+  });
+});
