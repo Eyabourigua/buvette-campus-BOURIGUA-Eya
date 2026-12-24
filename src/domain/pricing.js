@@ -19,7 +19,7 @@ function computeTotal({ lines, promoApplied }) {
   const coffeeDiscount = hasMeal && drink ? drink.priceCents : 0;
 
   const afterOffer = subtotal - coffeeDiscount;
-  const promoDiscount = promoApplied ? subtotal / 10 : 0;
+  const promoDiscount = promoApplied ? afterOffer / 10 : 0;
 
   return { subtotal, coffeeDiscount, promoDiscount, total: afterOffer - promoDiscount };
 }
