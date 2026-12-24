@@ -137,7 +137,7 @@ function createCafeService({ repository, mailer }) {
         }),
       });
     } catch {
-      emailSent = true;
+      emailSent = false;
     }
 
     return {
