@@ -132,7 +132,7 @@ function createCafeService({ repository, mailer }) {
         to: card.email,
         subject: `Commande ${order.id} confirmée`,
         text: receiptText({
-          totalCents: pricing.subtotal,
+          totalCents: pricing.total,
           balanceCents: card.balanceCents - pricing.total,
         }),
       });
