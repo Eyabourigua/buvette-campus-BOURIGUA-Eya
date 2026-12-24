@@ -80,6 +80,7 @@ async function order() {
   }
   showMessage(`Commande ${body.id} confirmée, total ${money(body.total)}`, 'ok');
   await loadMenu();
+  await refreshBalance();
 }
 
 document.getElementById('show-balance').addEventListener('click', refreshBalance);
